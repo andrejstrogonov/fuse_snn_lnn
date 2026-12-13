@@ -75,7 +75,7 @@ docker compose up --pull always -d --build
 curl http://localhost:8090/healthz
 ```
 
-Сервис слушает `8080` в контейнере и публикуется на `8090` хоста (`HOST_PORT`). В Docker Desktop включите Docker Model Runner и настройте доступ NVIDIA GPU. Compose объявляет chat- и embedding-модели в `models:`; Model Runner передаёт контейнеру endpoint и точные model IDs. NVIDIA GPU reservation для сервиса обязательна.
+Сервис слушает `8080` в контейнере и публикуется на `8090` хоста (`HOST_PORT`). В Docker Desktop включите Docker Model Runner и настройте доступ NVIDIA GPU. Compose объявляет chat- и embedding-модели в `models:`; Model Runner передаёт контейнеру endpoint и model IDs. GPU reservation для сервиса обязательна.
 
 ### Запуск из исходников
 

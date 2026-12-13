@@ -27,7 +27,7 @@ pipeline {
                     docker run --rm \
                       -v "$PWD:/src" \
                       -w /src \
-                      rust:1.85 \
+                      rust:1.89 \
                       cargo test --locked --bin fuse_snn_lnn
                 '''
             }
