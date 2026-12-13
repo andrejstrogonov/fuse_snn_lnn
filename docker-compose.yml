@@ -19,6 +19,7 @@ services:
       EMBEDDING_DIM: ${EMBEDDING_DIM:-1536}
       QDRANT_URL: http://qdrant:6333
       QDRANT_COLLECTION: fuse_snn_lnn
+      UPSTREAM_TIMEOUT_SECS: ${UPSTREAM_TIMEOUT_SECS:-300}
       RUST_LOG: info
     depends_on:
       - qdrant

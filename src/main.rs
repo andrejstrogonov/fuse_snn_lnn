@@ -1,5 +1,6 @@
 mod api;
 mod fuse;
+mod metrics;
 #[cfg(feature = "gpu")]
 mod gpu;
 mod lnn;
@@ -27,6 +28,7 @@ struct Config {
     qdrant_url: String,
     qdrant_collection: String,
     port: u16,
+    upstream_timeout_secs: u64,
 }
 
 impl Config {
@@ -46,6 +48,10 @@ impl Config {
             qdrant_collection: std::env::var("QDRANT_COLLECTION")
                 .unwrap_or_else(|_| "fuse_snn_lnn".into()),
             port: std::env::var("PORT").ok().and_then(|v| v.parse().ok()).unwrap_or(8080),
+            upstream_timeout_secs: std::env::var("UPSTREAM_TIMEOUT_SECS")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(300),
         })
     }
 }
@@ -59,7 +65,12 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     let cfg = Config::from_env()?;
-    let http = reqwest::Client::new();
+    let http = reqwest::Client::builder()
+        .timeout(Duration::from_secs(cfg.upstream_timeout_secs))
+        .connect_timeout(Duration::from_secs(10))
+        .build()
+        .context("build http client")?;
+    tracing::info!(timeout_secs = cfg.upstream_timeout_secs, "upstream timeout configured");
     let openai = OpenAi::new(
         http.clone(),
         cfg.openai_base_url.clone(),
