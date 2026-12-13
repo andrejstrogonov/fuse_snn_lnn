@@ -21,7 +21,8 @@ use crate::qdrant::Qdrant;
 
 struct Config {
     openai_api_key: Option<String>,
-    openai_base_url: String,
+    chat_base_url: String,
+    embed_base_url: String,
     embed_model: String,
     chat_model: String,
     embed_dim: usize,
@@ -35,7 +36,12 @@ impl Config {
     fn from_env() -> anyhow::Result<Self> {
         Ok(Self {
             openai_api_key: std::env::var("OPENAI_API_KEY").ok(),
-            openai_base_url: std::env::var("OPENAI_BASE_URL")
+            chat_base_url: std::env::var("CHAT_MODEL_URL")
+                .or_else(|_| std::env::var("OPENAI_BASE_URL"))
+                .unwrap_or_else(|_| "https://api.openai.com/v1".into()),
+            embed_base_url: std::env::var("EMBEDDING_MODEL_URL")
+                .or_else(|_| std::env::var("CHAT_MODEL_URL"))
+                .or_else(|_| std::env::var("OPENAI_BASE_URL"))
                 .unwrap_or_else(|_| "https://api.openai.com/v1".into()),
             embed_model: std::env::var("EMBEDDING_MODEL")
                 .unwrap_or_else(|_| "text-embedding-3-small".into()),
@@ -73,7 +79,8 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!(timeout_secs = cfg.upstream_timeout_secs, "upstream timeout configured");
     let openai = OpenAi::new(
         http.clone(),
-        cfg.openai_base_url.clone(),
+        cfg.chat_base_url.clone(),
+        cfg.embed_base_url.clone(),
         cfg.openai_api_key.clone(),
         cfg.embed_model.clone(),
         cfg.chat_model.clone(),

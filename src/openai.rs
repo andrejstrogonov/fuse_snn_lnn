@@ -5,7 +5,8 @@ use serde_json::{Value, json};
 
 pub struct OpenAi {
     http: reqwest::Client,
-    base_url: String,
+    chat_base_url: String,
+    embed_base_url: String,
     api_key: Option<String>,
     embed_model: String,
     chat_model: String,
@@ -14,14 +15,16 @@ pub struct OpenAi {
 impl OpenAi {
     pub fn new(
         http: reqwest::Client,
-        base_url: String,
+        chat_base_url: String,
+        embed_base_url: String,
         api_key: Option<String>,
         embed_model: String,
         chat_model: String,
     ) -> Self {
         Self {
             http,
-            base_url: base_url.trim_end_matches('/').to_string(),
+            chat_base_url: chat_base_url.trim_end_matches('/').to_string(),
+            embed_base_url: embed_base_url.trim_end_matches('/').to_string(),
             api_key,
             embed_model,
             chat_model,
@@ -45,7 +48,7 @@ impl OpenAi {
     }
 
     pub async fn embeddings(&self, input: &[String], client_key: Option<&str>) -> Result<Vec<Vec<f32>>> {
-        let url = format!("{}/embeddings", self.base_url);
+        let url = format!("{}/embeddings", self.embed_base_url);
         let resp = self
             .http
             .post(&url)
@@ -71,7 +74,7 @@ impl OpenAi {
 
     /// Send a chat completion request. `stream` enables SSE passthrough.
     pub async fn chat(&self, mut body: Value, stream: bool, client_key: Option<&str>) -> Result<reqwest::Response> {
-        let url = format!("{}/chat/completions", self.base_url);
+        let url = format!("{}/chat/completions", self.chat_base_url);
         if let Some(obj) = body.as_object_mut() {
             obj.insert("stream".into(), json!(stream));
         }

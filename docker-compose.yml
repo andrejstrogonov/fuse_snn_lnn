@@ -10,19 +10,23 @@ services:
   fuse-snn-lnn:
     build: .
     ports:
-      - "8080:8080"
+      - "${HOST_PORT:-8090}:8080"
     environment:
       OPENAI_API_KEY: ${OPENAI_API_KEY:?set OPENAI_API_KEY in .env}
-      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
-      CHAT_MODEL: ${CHAT_MODEL:-gpt-4o-mini}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
-      EMBEDDING_DIM: ${EMBEDDING_DIM:-1536}
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-1024}
       QDRANT_URL: http://qdrant:6333
       QDRANT_COLLECTION: fuse_snn_lnn
       UPSTREAM_TIMEOUT_SECS: ${UPSTREAM_TIMEOUT_SECS:-300}
       RUST_LOG: info
     depends_on:
       - qdrant
+    models:
+      chat:
+        endpoint_var: CHAT_MODEL_URL
+        model_var: CHAT_MODEL
+      embeddings:
+        endpoint_var: EMBEDDING_MODEL_URL
+        model_var: EMBEDDING_MODEL
     deploy:
       resources:
         reservations:
@@ -30,6 +34,12 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+
+models:
+  chat:
+    model: ${DMR_CHAT_MODEL:-ai/qwen2.5-coder}
+  embeddings:
+    model: ${DMR_EMBEDDING_MODEL:-ai/mxbai-embed-large}
 
 volumes:
   qdrant_storage:

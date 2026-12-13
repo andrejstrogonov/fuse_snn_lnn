@@ -71,11 +71,11 @@ OpenAI-совместимый прокси-сервис на **Rust + Axum**, к
 
 ```bash
 cp .env.example .env   # заполните значения под свою модель
-docker compose up -d --build
+docker compose up --pull always -d --build
 curl http://localhost:8090/healthz
 ```
 
-Примечание: Apache/Jenkins слушает порт 8080, поэтому на хосте сервис опубликован на `8090` (переменная `HOST_PORT`).
+Сервис слушает `8080` в контейнере и публикуется на `8090` хоста (`HOST_PORT`). В Docker Desktop включите Docker Model Runner и настройте доступ NVIDIA GPU. Compose объявляет chat- и embedding-модели в `models:`; Model Runner передаёт контейнеру endpoint и точные model IDs. NVIDIA GPU reservation для сервиса обязательна.
 
 ### Запуск из исходников
 
@@ -85,31 +85,32 @@ cargo run --release
 cargo run --release --features gpu
 ```
 
-### Пример под локальную модель (Docker Model Runner)
+### Docker Model Runner и GPU
 
-Пример `.env`:
+В `.env` задайте модельные IDs, доступные вашему Docker Model Runner:
 
 ```dotenv
 OPENAI_API_KEY=local
-OPENAI_BASE_URL=http://host.docker.internal:12434/engines/v1
-CHAT_MODEL=huggingface.co/unsloth/qwen3.6-35b-a3b-gguf:UD-IQ2_M
-EMBEDDING_MODEL=huggingface.co/ggml-org/bge-m3-q8_0-gguf:Q8_0
+DMR_CHAT_MODEL=ai/qwen2.5-coder
+DMR_EMBEDDING_MODEL=ai/mxbai-embed-large
 EMBEDDING_DIM=1024
 HOST_PORT=8090
 ```
 
-> **Важно**: чат-модели (Qwen3 и т.п.) часто не умеют отдавать эмбеддинги («Pooling type 'none'»). Для памяти используйте отдельную эмбеддинг-модель, например `bge-m3` (dim 1024) — она уживается в одной VRAM с чат-моделью.
+`docker compose up --pull always -d --build` подтягивает модели и запускает сервис с NVIDIA GPU reservation. Для других моделей замените DMR IDs; модель embeddings должна возвращать векторы размера `EMBEDDING_DIM`.
 
 ## Интеграция в Kilo Code (VS Code)
 
-1. Поднимите сервис (см. выше).
-2. В VS Code: Kilo Code → Settings → API Configuration:
-   - **API Provider**: `OpenAI Compatible`
-   - **Base URL**: `http://localhost:8090`
-   - **API Key**: `local`
-   - **Model ID**: как в `CHAT_MODEL` (например `huggingface.co/unsloth/qwen3.6-35b-a3b-gguf:UD-IQ2_M`).
-3. Сохраняйте заметки/память через `/v1/embeddings` (`store: true`), а поиск — через `/memory/search` или просто чат: контекст подмешается автоматически.
-4. Следите за метриками в Grafana (см. ниже).
+1. Запустите Compose после включения Docker Model Runner и NVIDIA GPU.
+2. Проверьте `http://localhost:8090/healthz` и `http://localhost:8090/v1/models`.
+3. В Kilo Code → Settings → API Configuration укажите **API Provider** `OpenAI Compatible`, **Base URL** `http://localhost:8090`, **API Key** `local`.
+4. В поле **Model ID** введите `id` chat-модели из `/v1/models` (Compose передаёт ID из `DMR_CHAT_MODEL`). Не добавляйте `/v1` в Base URL.
+
+Kilo Code подключается к OpenAI-compatible API приложения; Docker Model Runner обслуживает модели upstream, но не публикует этот пользовательский сервис как модель. Приложение использует отдельную DMR-модель embeddings для RAG.
+
+## Jenkins CI/CD
+
+В репозитории есть `Jenkinsfile`. Jenkins agent должен иметь label `docker && nvidia`, доступ к Docker Engine, NVIDIA Container Toolkit/GPU, Docker Model Runner с поддержкой Compose models, а также `curl`, `sh` и Compose plugin. Pipeline проверяет Compose, выполняет `cargo test` в Rust-контейнере, собирает образ; на ветке `main` поднимает стек и ждёт `/healthz`. Jenkinsfile использует `OPENAI_API_KEY=local`, подходящий для локального DMR; храните реальные upstream keys в Jenkins Credentials, если переключитесь на внешний API. Запуск production-деплоя требует, чтобы Docker daemon и DMR на Jenkins agent были тем же хостом, где сервис должен работать.
 
 ## Мониторинг (Prometheus + Grafana)
 
