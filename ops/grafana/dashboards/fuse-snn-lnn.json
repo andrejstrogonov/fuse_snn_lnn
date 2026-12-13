@@ -1,0 +1,138 @@
+{
+  "uid": "fuse-snn-lnn",
+  "title": "Fuse SNN/LNN — эксперименты с локальной моделью",
+  "tags": ["fuse", "llm", "rust"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Запросы (всего)",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "fuse-prom" },
+      "targets": [{ "refId": "A", "expr": "sum(fuse_http_requests_total)" }],
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Ошибки 5xx",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "fuse-prom" },
+      "targets": [{ "refId": "A", "expr": "sum(fuse_http_requests_total{status=~\"5..\"}) or vector(0)" }],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] } }, "overrides": [] }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Текстов эмбеддингов",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "fuse-prom" },
+      "targets": [{ "refId": "A", "expr": "fuse_texts_embedded_total" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Память: upserts / searches",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "fuse-prom" },
+      "targets": [
+        { "refId": "A", "expr": "fuse_memory_upserts_total", "legendFormat": "upserts" },
+        { "refId": "B", "expr": "fuse_memory_searches_total", "legendFormat": "searches" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "RAG-контекст внедрён",
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "fuse-prom" },
+      "targets": [{ "refId": "A", "expr": "fuse_rag_context_injected_total" }]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Upstream ошибки / Qdrant ошибки",
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "fuse-prom" },
+      "targets": [
+        { "refId": "A", "expr": "fuse_upstream_errors_total or vector(0)", "legendFormat": "upstream" },
+        { "refId": "B", "expr": "fuse_qdrant_errors_total or vector(0)", "legendFormat": "qdrant" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "RPS по маршрутам",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "fuse-prom" },
+      "targets": [{ "refId": "A", "expr": "sum by (route) (rate(fuse_http_requests_total[$__rate_interval]))", "legendFormat": "{{route}}" }],
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Латентность p50 / p95 (по маршрутам)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "fuse-prom" },
+      "targets": [
+        { "refId": "A", "expr": "histogram_quantile(0.50, sum by (route, le) (rate(fuse_http_request_duration_seconds_bucket[$__rate_interval])))", "legendFormat": "p50 {{route}}" },
+        { "refId": "B", "expr": "histogram_quantile(0.95, sum by (route, le) (rate(fuse_http_request_duration_seconds_bucket[$__rate_interval])))", "legendFormat": "p95 {{route}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Запросы к upstream (модель) и ошибки",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "fuse-prom" },
+      "targets": [
+        { "refId": "A", "expr": "sum(rate(fuse_upstream_requests_total[$__rate_interval]))", "legendFormat": "upstream rps" },
+        { "refId": "B", "expr": "sum(rate(fuse_upstream_errors_total[$__rate_interval]))", "legendFormat": "upstream errors" }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Статусы HTTP (по статусам)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "fuse-prom" },
+      "targets": [{ "refId": "A", "expr": "sum by (route, status) (rate(fuse_http_requests_total[$__rate_interval]))", "legendFormat": "{{route}} {{status}}" }]
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Поиски / upserts (режим агента >1)",
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 20 },
+      "datasource": { "type": "prometheus", "uid": "fuse-prom" },
+      "targets": [{ "refId": "A", "expr": "fuse_memory_searches_total / clamp_min(fuse_memory_upserts_total, 1)" }],
+      "fieldConfig": { "defaults": { "unit": "ratio", "decimals": 2, "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "yellow", "value": 0.5 }, { "color": "green", "value": 1 }] } }, "overrides": [] }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Ошибки upstream по причине",
+      "gridPos": { "h": 8, "w": 12, "x": 6, "y": 20 },
+      "datasource": { "type": "prometheus", "uid": "fuse-prom" },
+      "targets": [{ "refId": "A", "expr": "sum by (reason, status) (increase(fuse_upstream_error_total[$__rate_interval]))", "legendFormat": "{{reason}}/{{status}}" }],
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Память: upserts / queries (store=false) / searches",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 20 },
+      "datasource": { "type": "prometheus", "uid": "fuse-prom" },
+      "targets": [
+        { "refId": "A", "expr": "increase(fuse_memory_upserts_total[$__rate_interval])", "legendFormat": "upserts" },
+        { "refId": "B", "expr": "increase(fuse_embeddings_queries_total[$__rate_interval])", "legendFormat": "queries" },
+        { "refId": "C", "expr": "increase(fuse_memory_searches_total[$__rate_interval])", "legendFormat": "searches" }
+      ]
+    }
+  ]
+}
