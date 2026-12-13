@@ -1,15 +1,19 @@
 pipeline {
-    agent { label 'docker && nvidia' }
+    agent any
 
     options {
         timestamps()
         disableConcurrentBuilds()
+        timeout(time: 45, unit: 'MINUTES')
     }
 
     environment {
+        PROJECT_NAME = 'fuse_snn_lnn'
+        COMPOSE_FILE = 'docker-compose.yml'
+        ENV_FILE = '.env.example'
         OPENAI_API_KEY = 'local'
-        DMR_CHAT_MODEL = 'ai/qwen2.5-coder'
-        DMR_EMBEDDING_MODEL = 'ai/mxbai-embed-large'
+        DMR_CHAT_MODEL = 'huggingface.co/unsloth/qwen3.6-35b-a3b-gguf:UD-IQ2_M'
+        DMR_EMBEDDING_MODEL = 'huggingface.co/ggml-org/bge-m3-q8_0-gguf:Q8_0'
         EMBEDDING_DIM = '1024'
         HOST_PORT = '8090'
     }
@@ -17,25 +21,23 @@ pipeline {
     stages {
         stage('Validate Compose') {
             steps {
-                sh 'docker compose --env-file .env.example config --quiet'
+                sh 'docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" config --quiet'
             }
         }
 
         stage('Rust tests') {
             steps {
                 sh '''
-                    docker run --rm \
-                      -v "$PWD:/src" \
-                      -w /src \
-                      rust:1.89 \
-                      cargo test --locked --bin fuse_snn_lnn
+                    docker build --target build -t ${PROJECT_NAME}:test .
+                    docker run --rm --entrypoint bash ${PROJECT_NAME}:test -lc \
+                      'cargo test --locked --bin fuse_snn_lnn'
                 '''
             }
         }
 
-        stage('Build image') {
+        stage('Build application image') {
             steps {
-                sh 'docker compose --env-file .env.example build fuse-snn-lnn'
+                sh 'docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" build --progress=plain fuse-snn-lnn'
             }
         }
 
@@ -43,14 +45,16 @@ pipeline {
             when { branch 'main' }
             steps {
                 sh '''
-                    docker compose up --pull always -d --build
+                    docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" up --pull always -d qdrant fuse-snn-lnn
                     for attempt in $(seq 1 60); do
-                      if curl --fail --silent http://localhost:${HOST_PORT}/healthz; then
+                      if curl --fail --silent http://host.docker.internal:${HOST_PORT}/healthz; then
+                        echo "fuse-snn-lnn health check passed"
                         exit 0
                       fi
                       sleep 5
                     done
-                    docker compose logs --tail=100 fuse-snn-lnn
+                    docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" ps -a
+                    docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" logs --tail=150 qdrant fuse-snn-lnn
                     exit 1
                 '''
             }
@@ -59,7 +63,9 @@ pipeline {
 
     post {
         always {
-            sh 'docker compose ps || true'
+            sh '''
+                docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" ps -a || true
+            '''
         }
     }
 }

@@ -165,7 +165,7 @@ docker model pull hf.co/ggml-org/bge-m3-Q8_0-GGUF:Q8_0   # dim = 1024
 ## 8. Docker / Compose
 
 - **Переменная `HOST_PORT`** публикует сервис на хосте (по умолчанию `8090`, т.к. `8080` часто занят).
-- **`.env`**: создан из `.env.example`; не коммитьте его (добавлено в `.gitignore`).
+- **`.env`**: создан из `.env`; не коммитьте его (добавлено в `.gitignore`).
 - **`OPENAI_API_KEY`** по умолчанию `local` — локальным upstream-серверам ключ безразличен; для OpenAI пропишите реальный.
 - **GPU**: сборка `--features gpu` требует CUDA-тулчейн (по умолчанию — CPU). Для GPU в compose подключите `deploy.resources.reservations.devices` с драйвером nvidia (в Docker Desktop — WSL2 GPU).
 - **Логи**: `docker compose logs -f fuse-snn-lnn`; в колонке дашборда «Ошибки по причине» видно то же, что в WARN-логах.

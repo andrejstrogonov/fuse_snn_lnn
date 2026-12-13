@@ -332,7 +332,6 @@ fn sanitize_messages(req: &mut Value) -> u64 {
         }
         let now_empty = calls.is_empty();
         repaired += (before - calls.len()) as u64;
-        drop(calls);
         if now_empty
             && let Some(obj) = m.as_object_mut()
         {
