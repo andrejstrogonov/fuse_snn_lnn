@@ -1,6 +1,6 @@
 //! Minimal Prometheus text exposition built on atomics (no extra deps).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
@@ -40,10 +40,12 @@ pub struct Metrics {
     http_total: Mutex<BTreeMap<(String, String), u64>>,
     durations: Mutex<BTreeMap<String, Hist>>,
     error_reasons: Mutex<BTreeMap<(String, String, String), u64>>,
+    seen_memory: Mutex<HashSet<u64>>,
     pub texts_embedded: AtomicU64,
     pub embeddings_queries: AtomicU64,
     pub messages_repaired: AtomicU64,
     pub memory_upserts: AtomicU64,
+    pub memory_upserts_skipped: AtomicU64,
     pub memory_searches: AtomicU64,
     pub rag_context_injected: AtomicU64,
     pub upstream_requests: AtomicU64,
@@ -73,6 +75,24 @@ impl Metrics {
             .unwrap()
             .entry((route.to_string(), status.to_string(), reason.to_string()))
             .or_insert(0) += 1;
+    }
+
+    /// Returns true when this exact text was stored into memory before, so the
+    /// upsert can be skipped (idempotent memory writes).
+    pub fn remember_memory(&self, text: &str) -> bool {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::hash::DefaultHasher::new();
+        text.hash(&mut h);
+        let key = h.finish();
+        let mut seen = self.seen_memory.lock().unwrap();
+        if seen.contains(&key) {
+            return true;
+        }
+        if seen.len() >= 50_000 {
+            seen.clear();
+        }
+        seen.insert(key);
+        false
     }
 
     fn expose(&self) -> String {
@@ -109,6 +129,9 @@ impl Metrics {
         let _ = writeln!(out, "# HELP fuse_memory_upserts_total Vectors stored in Qdrant.");
         let _ = writeln!(out, "# TYPE fuse_memory_upserts_total counter");
         let _ = writeln!(out, "fuse_memory_upserts_total {}", self.memory_upserts.load(Ordering::Relaxed));
+        let _ = writeln!(out, "# HELP fuse_memory_upserts_skipped_total Duplicate memory writes skipped by content dedup.");
+        let _ = writeln!(out, "# TYPE fuse_memory_upserts_skipped_total counter");
+        let _ = writeln!(out, "fuse_memory_upserts_skipped_total {}", self.memory_upserts_skipped.load(Ordering::Relaxed));
         let _ = writeln!(out, "# HELP fuse_memory_searches_total Memory searches performed.");
         let _ = writeln!(out, "# TYPE fuse_memory_searches_total counter");
         let _ = writeln!(out, "fuse_memory_searches_total {}", self.memory_searches.load(Ordering::Relaxed));
@@ -224,7 +247,15 @@ pub fn note_upstream_failure(route: &str, status: StatusCode, body: &str) {
 
 #[cfg(test)]
 mod tests {
-    use super::classify_error_reason;
+    use super::{Metrics, classify_error_reason};
+
+    #[test]
+    fn dedups_repeated_memory_writes() {
+        let m = Metrics::default();
+        assert!(!m.remember_memory("doc a"));
+        assert!(m.remember_memory("doc a"));
+        assert!(!m.remember_memory("doc b"));
+    }
 
     #[test]
     fn classifies_known_llama_errors() {

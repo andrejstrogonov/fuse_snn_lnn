@@ -92,6 +92,8 @@ async fn embeddings(
         let fused = state.model.encode(&min_max_01(emb));
         if !store {
             metrics::global().embeddings_queries.fetch_add(1, Ordering::Relaxed);
+        } else if metrics::global().remember_memory(text) {
+            metrics::global().memory_upserts_skipped.fetch_add(1, Ordering::Relaxed);
         } else if let Err(e) = state
             .qdrant
             .upsert(&fused, json!({ "text": text, "source": "embeddings" }))

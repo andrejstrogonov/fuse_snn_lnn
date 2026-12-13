@@ -107,11 +107,11 @@
     {
       "id": 11,
       "type": "stat",
-      "title": "Поиски / upserts (режим агента >1)",
+      "title": "Поиски / upserts (прода-диапазон 2–5)",
       "gridPos": { "h": 8, "w": 6, "x": 0, "y": 20 },
       "datasource": { "type": "prometheus", "uid": "fuse-prom" },
       "targets": [{ "refId": "A", "expr": "fuse_memory_searches_total / clamp_min(fuse_memory_upserts_total, 1)" }],
-      "fieldConfig": { "defaults": { "unit": "ratio", "decimals": 2, "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "yellow", "value": 0.5 }, { "color": "green", "value": 1 }] } }, "overrides": [] }
+      "fieldConfig": { "defaults": { "unit": "ratio", "decimals": 2, "min": 0, "max": 6, "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "yellow", "value": 1 }, { "color": "green", "value": 2 }, { "color": "light-purple", "value": 5 }] } }, "overrides": [] }
     },
     {
       "id": 12,
@@ -130,6 +130,7 @@
       "datasource": { "type": "prometheus", "uid": "fuse-prom" },
       "targets": [
         { "refId": "A", "expr": "increase(fuse_memory_upserts_total[$__rate_interval])", "legendFormat": "upserts" },
+        { "refId": "D", "expr": "increase(fuse_memory_upserts_skipped_total[$__rate_interval])", "legendFormat": "skipped(dedup)" },
         { "refId": "B", "expr": "increase(fuse_embeddings_queries_total[$__rate_interval])", "legendFormat": "queries" },
         { "refId": "C", "expr": "increase(fuse_memory_searches_total[$__rate_interval])", "legendFormat": "searches" }
       ]
