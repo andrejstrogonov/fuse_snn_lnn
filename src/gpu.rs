@@ -14,11 +14,12 @@ use cudarc::driver::{CudaContext, CudaFunction, CudaModule, CudaSlice, CudaStrea
 use cudarc::nvrtc::compile_ptx;
 
 use crate::fuse::{FUSED_DIM, LNN_HIDDEN, R_MAX, SNN_HIDDEN};
-use crate::lnn::{LiquidLayer, TAU0};
+use crate::lnn::LiquidLayer;
 use crate::snn::{RateLif, V_TH};
 
 const SEED_RATE_CODE: u32 = 0x5EED_C0DE;
-const DECAY: f32 = (-1.0f32 / 20.0).exp();
+// Membrane leak factor, e^(-1/20) (`.exp()` is not const-callable).
+const DECAY: f32 = 0.951_229_4;
 const DT: f32 = 1.0;
 
 const CUDA_SRC: &str = r#"
@@ -96,7 +97,13 @@ extern "C" __global__ void fuse_normalize(float* v, int n) {
 }
 "#;
 
+/// cudarc error types implement only `Debug`; map into anyhow via `{:?}`.
+fn ah<T, E: std::fmt::Debug>(r: Result<T, E>) -> Result<T> {
+    r.map_err(|e| anyhow::anyhow!("{e:?}"))
+}
+
 pub struct GpuModel {
+    _module: Arc<CudaModule>,
     stream: Arc<CudaStream>,
     input_dim: usize,
     f_rate_code: CudaFunction,
@@ -112,22 +119,23 @@ pub struct GpuModel {
 
 impl GpuModel {
     pub fn new(input_dim: usize, snn: &RateLif, lnn: &LiquidLayer) -> Result<Self> {
-        let ptx = compile_ptx(CUDA_SRC).context("nvrtc: CUDA kernel compilation failed")?;
-        let ctx = CudaContext::new(0).context("cuda: no NVIDIA GPU/driver available")?;
-        let module = ctx.load_module(ptx).context("cuda: PTX module load failed")?;
+        let ptx = ah(compile_ptx(CUDA_SRC)).context("nvrtc: CUDA kernel compilation failed")?;
+        let ctx = ah(CudaContext::new(0)).context("cuda: no NVIDIA GPU/driver available")?;
+        let module = ah(ctx.load_module(ptx)).context("cuda: PTX module load failed")?;
         let stream = ctx.default_stream();
 
-        let w_snn = stream.clone_htod(&flatten(snn.w_in()))?;
-        let w_rec = stream.clone_htod(&flatten(lnn.w_rec()))?;
-        let w_lnn = stream.clone_htod(&flatten(lnn.w_in()))?;
-        let bias = stream.clone_htod(lnn.bias())?;
-        let tau = stream.clone_htod(lnn.tau())?;
+        let w_snn = ah(stream.clone_htod(&flatten(snn.w_in())))?;
+        let w_rec = ah(stream.clone_htod(&flatten(lnn.w_rec())))?;
+        let w_lnn = ah(stream.clone_htod(&flatten(lnn.w_in())))?;
+        let bias = ah(stream.clone_htod(lnn.bias()))?;
+        let tau = ah(stream.clone_htod(lnn.tau()))?;
 
         Ok(Self {
-            f_rate_code: module.load_function("rate_code")?,
-            f_lif: module.load_function("lif_forward")?,
-            f_liquid: module.load_function("liquid_forward")?,
-            f_normalize: module.load_function("fuse_normalize")?,
+            f_rate_code: ah(module.load_function("rate_code"))?,
+            f_lif: ah(module.load_function("lif_forward"))?,
+            f_liquid: ah(module.load_function("liquid_forward"))?,
+            f_normalize: ah(module.load_function("fuse_normalize"))?,
+            _module: module,
             stream,
             input_dim,
             w_snn,
@@ -144,21 +152,23 @@ impl GpuModel {
         let input_dim = self.input_dim;
         let steps = R_MAX as usize;
 
-        let x = self.stream.clone_htod(x01)?;
-        let mut spikes = self.stream.alloc_zeros::<f32>(steps * input_dim)?;
-        let mut fused = self.stream.alloc_zeros::<f32>(FUSED_DIM)?;
+        let x = ah(self.stream.clone_htod(x01))?;
+        let mut spikes = ah(self.stream.alloc_zeros::<f32>(steps * input_dim))?;
+        let mut fused = ah(self.stream.alloc_zeros::<f32>(FUSED_DIM))?;
 
         unsafe {
-            self.stream
+            ah(self
+                .stream
                 .launch_builder(&self.f_rate_code)
                 .arg(&x)
                 .arg(&(input_dim as i32))
                 .arg(&(steps as i32))
                 .arg(&SEED_RATE_CODE)
                 .arg(&mut spikes)
-                .launch(LaunchConfig::for_num_elems(input_dim as u32))?;
+                .launch(LaunchConfig::for_num_elems(input_dim as u32)))?;
 
-            self.stream
+            ah(self
+                .stream
                 .launch_builder(&self.f_lif)
                 .arg(&self.w_snn)
                 .arg(&spikes)
@@ -169,9 +179,10 @@ impl GpuModel {
                 .arg(&(SNN_HIDDEN as i32))
                 .arg(&0i32)
                 .arg(&mut fused)
-                .launch(LaunchConfig::for_num_elems(SNN_HIDDEN as u32))?;
+                .launch(LaunchConfig::for_num_elems(SNN_HIDDEN as u32)))?;
 
-            self.stream
+            ah(self
+                .stream
                 .launch_builder(&self.f_liquid)
                 .arg(&self.w_rec)
                 .arg(&self.w_lnn)
@@ -188,9 +199,10 @@ impl GpuModel {
                     grid_dim: (1, 1, 1),
                     block_dim: (LNN_HIDDEN as u32, 1, 1),
                     shared_mem_bytes: (2 * LNN_HIDDEN * size_of::<f32>()) as u32,
-                })?;
+                }))?;
 
-            self.stream
+            ah(self
+                .stream
                 .launch_builder(&self.f_normalize)
                 .arg(&mut fused)
                 .arg(&(FUSED_DIM as i32))
@@ -198,10 +210,10 @@ impl GpuModel {
                     grid_dim: (1, 1, 1),
                     block_dim: (FUSED_DIM as u32, 1, 1),
                     shared_mem_bytes: 0,
-                })?;
+                }))?;
         }
 
-        Ok(self.stream.clone_dtoh(&fused)?)
+        ah(self.stream.clone_dtoh(&fused))
     }
 }
 
@@ -218,9 +230,16 @@ mod tests {
     fn gpu_encode_matches_contract() {
         let snn = RateLif::new(8, SNN_HIDDEN, 0x5EED_0001);
         let lnn = LiquidLayer::new(8, LNN_HIDDEN, 0x5EED_0002);
-        let Ok(gpu) = GpuModel::new(8, &snn, &lnn) else {
-            eprintln!("skipping: no NVIDIA GPU available");
-            return;
+        let gpu = match std::panic::catch_unwind(|| GpuModel::new(8, &snn, &lnn)) {
+            Ok(Ok(g)) => g,
+            Ok(Err(e)) => {
+                eprintln!("skipping: GPU unavailable: {e:?}");
+                return;
+            }
+            Err(_) => {
+                eprintln!("skipping: CUDA init panicked (no NVIDIA driver/NVRTC)");
+                return;
+            }
         };
         let v = gpu
             .encode(&min_max_01(&[0.1, 0.5, 0.9, 0.0, 1.0, 0.3, 0.7, 0.2]))

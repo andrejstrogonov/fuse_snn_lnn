@@ -15,9 +15,9 @@ use crate::snn::RateLif;
 use std::sync::Mutex;
 
 #[cfg(feature = "gpu")]
-use crate::gpu::GpuModel;
+type GpuBackend = Mutex<crate::gpu::GpuModel>;
 #[cfg(not(feature = "gpu"))]
-enum GpuModel {}
+type GpuBackend = ();
 
 pub const SNN_HIDDEN: usize = 16;
 pub const LNN_HIDDEN: usize = 16;
@@ -27,7 +27,8 @@ pub const R_MAX: u32 = 32;
 pub struct FuseSnnLnn {
     snn: RateLif,
     lnn: LiquidLayer,
-    gpu: Option<GpuModel>,
+    #[cfg_attr(not(feature = "gpu"), allow(dead_code))]
+    gpu: Option<GpuBackend>,
 }
 
 impl FuseSnnLnn {
@@ -36,13 +37,18 @@ impl FuseSnnLnn {
         let lnn = LiquidLayer::new(input_dim, LNN_HIDDEN, 0x5EED_0002);
 
         #[cfg(feature = "gpu")]
-        let gpu = match GpuModel::new(input_dim, &snn, &lnn) {
-            Ok(g) => {
+        let gpu = match std::panic::catch_unwind(|| crate::gpu::GpuModel::new(input_dim, &snn, &lnn))
+        {
+            Ok(Ok(g)) => {
                 tracing::info!(input_dim, backend = "CUDA", "fuse_snn_lnn running on NVIDIA GPU");
                 Some(Mutex::new(g))
             }
-            Err(e) => {
+            Ok(Err(e)) => {
                 tracing::warn!(error = %e, "fuse_snn_lnn: NVIDIA GPU unavailable, running on CPU");
+                None
+            }
+            Err(_) => {
+                tracing::warn!("fuse_snn_lnn: CUDA init panicked (no NVIDIA driver?), running on CPU");
                 None
             }
         };
