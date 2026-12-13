@@ -12,8 +12,10 @@ WorkflowJob job = j.getItem('fuse_snn_lnn')
 if (job == null) {
     job = j.createProject(WorkflowJob, 'fuse_snn_lnn')
 }
+job.getBuilds().each { run ->
+    if (run.isBuilding()) {
+        run.doStop()
+    }
+}
 job.setDefinition(new CpsFlowDefinition(pipelineFile.getText('UTF-8'), true))
 job.save()
-if (!job.isBuilding()) {
-    job.scheduleBuild2(0)
-}

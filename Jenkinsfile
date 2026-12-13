@@ -47,34 +47,6 @@ pipeline {
             }
         }
 
-        stage('Deploy') {
-            steps {
-                dir('/workspace') {
-                    sh '''
-                        docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" up --pull always -d qdrant fuse-snn-lnn
-                        for attempt in $(seq 1 60); do
-                          if curl --fail --silent http://host.docker.internal:${HOST_PORT}/healthz; then
-                            echo "fuse-snn-lnn health check passed"
-                            exit 0
-                          fi
-                          sleep 5
-                        done
-                        docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" ps -a
-                        docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" logs --tail=150 qdrant fuse-snn-lnn
-                        exit 1
-                    '''
-                }
-            }
-        }
     }
 
-    post {
-        always {
-            dir('/workspace') {
-                sh '''
-                    docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" ps -a || true
-                '''
-            }
-        }
-    }
 }
