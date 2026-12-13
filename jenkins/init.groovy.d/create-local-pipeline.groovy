@@ -19,3 +19,9 @@ job.getBuilds().each { run ->
 }
 job.setDefinition(new CpsFlowDefinition(pipelineFile.getText('UTF-8'), true))
 job.save()
+
+File marker = new File(j.rootDir, 'local-pipeline-first-run.done')
+if (!marker.exists()) {
+    marker.text = 'scheduled once\n'
+    job.scheduleBuild2(0)
+}
