@@ -9,8 +9,8 @@ pipeline {
 
     environment {
         PROJECT_NAME = 'fuse_snn_lnn'
-        COMPOSE_FILE = 'docker-compose.yml'
         ENV_FILE = '.env.example'
+        COMPOSE_FILE = 'docker-compose.yml'
         OPENAI_API_KEY = 'local'
         DMR_CHAT_MODEL = 'huggingface.co/unsloth/qwen3.6-35b-a3b-gguf:UD-IQ2_M'
         DMR_EMBEDDING_MODEL = 'huggingface.co/ggml-org/bge-m3-q8_0-gguf:Q8_0'
@@ -21,51 +21,60 @@ pipeline {
     stages {
         stage('Validate Compose') {
             steps {
-                sh 'docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" config --quiet'
+                dir('/workspace') {
+                    sh 'docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" config --quiet'
+                }
             }
         }
 
         stage('Rust tests') {
             steps {
-                sh '''
-                    docker build --target build -t ${PROJECT_NAME}:test .
-                    docker run --rm --entrypoint bash ${PROJECT_NAME}:test -lc \
-                      'cargo test --locked --bin fuse_snn_lnn'
-                '''
+                dir('/workspace') {
+                    sh '''
+                        docker build --target build -t ${PROJECT_NAME}:test .
+                        docker run --rm --entrypoint bash ${PROJECT_NAME}:test -lc \
+                          'cargo test --locked --bin fuse_snn_lnn'
+                    '''
+                }
             }
         }
 
         stage('Build application image') {
             steps {
-                sh 'docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" build --progress=plain fuse-snn-lnn'
+                dir('/workspace') {
+                    sh 'docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" build --progress=plain fuse-snn-lnn'
+                }
             }
         }
 
         stage('Deploy') {
-            when { branch 'main' }
             steps {
-                sh '''
-                    docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" up --pull always -d qdrant fuse-snn-lnn
-                    for attempt in $(seq 1 60); do
-                      if curl --fail --silent http://host.docker.internal:${HOST_PORT}/healthz; then
-                        echo "fuse-snn-lnn health check passed"
-                        exit 0
-                      fi
-                      sleep 5
-                    done
-                    docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" ps -a
-                    docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" logs --tail=150 qdrant fuse-snn-lnn
-                    exit 1
-                '''
+                dir('/workspace') {
+                    sh '''
+                        docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" up --pull always -d qdrant fuse-snn-lnn
+                        for attempt in $(seq 1 60); do
+                          if curl --fail --silent http://host.docker.internal:${HOST_PORT}/healthz; then
+                            echo "fuse-snn-lnn health check passed"
+                            exit 0
+                          fi
+                          sleep 5
+                        done
+                        docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" ps -a
+                        docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" logs --tail=150 qdrant fuse-snn-lnn
+                        exit 1
+                    '''
+                }
             }
         }
     }
 
     post {
         always {
-            sh '''
-                docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" ps -a || true
-            '''
+            dir('/workspace') {
+                sh '''
+                    docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" -p "$PROJECT_NAME" ps -a || true
+                '''
+            }
         }
     }
 }
