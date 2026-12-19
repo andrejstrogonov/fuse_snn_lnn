@@ -39,3 +39,26 @@ scrape_configs:
         labels:
           app: "fuse-snn-lnn"
           instance: "fuse-snn-lnn-8090"
+
+  # --- Бэк Memristor_FPGA (мониторинг всего стека) ---
+  - job_name: "jenkins"
+    metrics_path: /prometheus/
+    static_configs:
+      - targets: ["host.docker.internal:8081"]
+        labels:
+          app: "jenkins"
+          instance: "memristor-jenkins"
+    # Плагин prometheus по умолчанию требует Overall/Read. Задайте токен в
+    # Manage Jenkins -> Prometheus -> Use authentication token (endpoint /prometheus/):
+    # basic_auth:
+    #   username: admin
+    #   password: <API-Token>
+
+  - job_name: "node-exporter"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:9100"]
+        labels:
+          app: "host"
+    # Windows: метрики хоста ВМ; на Linux-хосте поднять node_exporter:
+    #   node_exporter --collector.textfile.directory=C:/Kirill/Memristor_FPGA/monitoring/textfile
