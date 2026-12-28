@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="342" viewBox="0 0 780 342" font-family="Segoe UI, Arial, sans-serif">
+  <title>Вычисления на один запрос кодирования (MACs, n=1536)</title>
+  <rect width="780" height="342" fill="#ffffff"/>
+  <text x="18" y="30" font-size="15" font-weight="600" fill="#111111">Вычисления на один запрос кодирования (MACs, n=1536)</text>
+  <text x="18" y="50" font-size="11" fill="#666666">Логарифмическая шкала; 1,63e6 = T*n + T*H_S*n + T*H_L*(n+H_L+1) по коду snn.rs/lnn.rs</text>
+  <line x1="190" y1="70" x2="190" y2="308" stroke="#999999" stroke-width="1"/>
+  <text x="178" y="94" font-size="13" fill="#222222" text-anchor="end">A0: без энкодера</text>
+  <line x1="190" y1="82" x2="190" y2="96" stroke="#8a8a8a" stroke-width="4"/>
+  <text x="198" y="94" font-size="13" fill="#111111">0</text>
+  <text x="178" y="140" font-size="13" fill="#222222" text-anchor="end">A1: PCA</text>
+  <rect x="190" y="124" width="332" height="22" fill="#d0d0d0" rx="2"/>
+  <text x="530" y="140" font-size="13" fill="#111111">49 152</text>
+  <text x="178" y="186" font-size="13" fill="#222222" text-anchor="end">A2: автоэнкодер</text>
+  <rect x="190" y="170" width="376" height="22" fill="#d0d0d0" rx="2"/>
+  <text x="574" y="186" font-size="13" fill="#111111">200 704</text>
+  <text x="178" y="232" font-size="13" fill="#222222" text-anchor="end">A3: JL</text>
+  <rect x="190" y="216" width="332" height="22" fill="#d0d0d0" rx="2"/>
+  <text x="530" y="232" font-size="13" fill="#111111">49 152</text>
+  <text x="178" y="278" font-size="13" fill="#222222" text-anchor="end">A4: SNN+LNN</text>
+  <rect x="190" y="262" width="440" height="22" fill="#1a1a1a" rx="2"/>
+  <text x="638" y="278" font-size="13" fill="#111111">1 630 720</text>
+  <line x1="190" y1="310" x2="630" y2="310" stroke="#dddddd" stroke-width="1"/>
+</svg>
+

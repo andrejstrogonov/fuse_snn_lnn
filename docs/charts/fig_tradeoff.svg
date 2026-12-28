@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="470" viewBox="0 0 700 470" font-family="Segoe UI, Arial, sans-serif">
+  <title>Компромисс: стоимость кодирования против состояния модели</title>
+  <rect width="700" height="470" fill="#ffffff"/>
+  <text x="18" y="30" font-size="15" font-weight="600" fill="#111111">Компромисс: стоимость кодирования против состояния модели</text>
+  <text x="18" y="50" font-size="11" fill="#666666">A1 и A3 совпадают по (MACs, состояние) и различаются только обучением; A4 доминирует A2 по обеим осям</text>
+  <line x1="92" y1="84" x2="92" y2="406" stroke="#ececec" stroke-width="1"/>
+  <text x="92" y="424" font-size="11" fill="#666666" text-anchor="middle">10 000</text>
+  <line x1="336.2" y1="84" x2="336.2" y2="406" stroke="#ececec" stroke-width="1"/>
+  <text x="336.2" y="424" font-size="11" fill="#666666" text-anchor="middle">100 000</text>
+  <line x1="580.5" y1="84" x2="580.5" y2="406" stroke="#ececec" stroke-width="1"/>
+  <text x="580.5" y="424" font-size="11" fill="#666666" text-anchor="middle">1 000 000</text>
+  <line x1="92" y1="406" x2="654" y2="406" stroke="#ececec" stroke-width="1"/>
+  <text x="82" y="410" font-size="11" fill="#666666" text-anchor="end">10</text>
+  <line x1="92" y1="341.6" x2="654" y2="341.6" stroke="#ececec" stroke-width="1"/>
+  <text x="82" y="345.6" font-size="11" fill="#666666" text-anchor="end">100</text>
+  <line x1="92" y1="277.2" x2="654" y2="277.2" stroke="#ececec" stroke-width="1"/>
+  <text x="82" y="281.2" font-size="11" fill="#666666" text-anchor="end">1 000</text>
+  <line x1="92" y1="212.8" x2="654" y2="212.8" stroke="#ececec" stroke-width="1"/>
+  <text x="82" y="216.8" font-size="11" fill="#666666" text-anchor="end">10 000</text>
+  <line x1="92" y1="148.4" x2="654" y2="148.4" stroke="#ececec" stroke-width="1"/>
+  <text x="82" y="152.4" font-size="11" fill="#666666" text-anchor="end">100 000</text>
+  <line x1="92" y1="84" x2="654" y2="84" stroke="#ececec" stroke-width="1"/>
+  <text x="82" y="88" font-size="11" fill="#666666" text-anchor="end">1 000 000</text>
+  <line x1="92" y1="84" x2="92" y2="406" stroke="#888888"/>
+  <line x1="92" y1="406" x2="654" y2="406" stroke="#888888"/>
+  <text x="373" y="452" font-size="12" fill="#333333" text-anchor="middle">MACs на запрос кодирования (log10)</text>
+  <text x="22" y="245" font-size="12" fill="#333333" text-anchor="middle" transform="rotate(-90 22 245)">Состояние модели, байт (log10)</text>
+  <text x="646" y="78" font-size="11" fill="#888888" text-anchor="end">лучше — влево-вниз</text>
+  <line x1="624" y1="86" x2="122" y2="392" stroke="#cccccc" stroke-dasharray="4 4"/>
+  <circle cx="260.9" cy="128.6" r="6.5" fill="#ffffff" stroke="#555555" stroke-width="2"/>
+  <text x="270.9" y="118.6" font-size="12" font-weight="600" fill="#111111" text-anchor="start">A1 (PCA)</text>
+  <circle cx="260.9" cy="129.5" r="6.5" fill="#ffffff" stroke="#555555" stroke-width="2"/>
+  <text x="270.9" y="151.5" font-size="12" font-weight="600" fill="#111111" text-anchor="start">A3 (JL)</text>
+  <circle cx="410.1" cy="90.1" r="6.5" fill="#ffffff" stroke="#555555" stroke-width="2"/>
+  <text x="422.1" y="80.1" font-size="12" font-weight="600" fill="#111111" text-anchor="start">A2 (AE)</text>
+  <circle cx="632.3" cy="381.5" r="7" fill="#1a1a1a"/>
+  <text x="620.3" y="403.5" font-size="12" font-weight="600" fill="#111111" text-anchor="end">A4 (SNN+LNN)</text>
+</svg>
+

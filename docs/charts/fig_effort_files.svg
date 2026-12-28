@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="526" viewBox="0 0 780 526" font-family="Segoe UI, Arial, sans-serif">
+  <title>Усилия Хэлстеда E_H по модулям (сумма по ядру: 1 005 484)</title>
+  <rect width="780" height="526" fill="#ffffff"/>
+  <text x="18" y="30" font-size="15" font-weight="600" fill="#111111">Усилия Хэлстеда E_H по модулям (сумма по ядру: 1 005 484)</text>
+  <text x="18" y="50" font-size="11" fill="#666666">Логарифмическая шкала; тёмные столбцы — ядро энкодера; источник: tools/metrics_tree.ps1</text>
+  <line x1="190" y1="70" x2="190" y2="492" stroke="#999999" stroke-width="1"/>
+  <text x="178" y="94" font-size="13" fill="#222222" text-anchor="end">api.rs</text>
+  <rect x="190" y="78" width="440" height="22" fill="#c4c4c4" rx="2"/>
+  <text x="638" y="94" font-size="13" fill="#111111">6 066 324  (V_H=37 397)</text>
+  <text x="178" y="140" font-size="13" fill="#222222" text-anchor="end">fuse.rs</text>
+  <rect x="190" y="124" width="372" height="22" fill="#1a1a1a" rx="2"/>
+  <text x="570" y="140" font-size="13" fill="#111111">538 316  (V_H=7 384)</text>
+  <text x="178" y="186" font-size="13" fill="#222222" text-anchor="end">gpu.rs</text>
+  <rect x="190" y="170" width="376" height="22" fill="#c4c4c4" rx="2"/>
+  <text x="574" y="186" font-size="13" fill="#111111">617 206  (V_H=9 517)</text>
+  <text x="178" y="232" font-size="13" fill="#222222" text-anchor="end">lnn.rs</text>
+  <rect x="190" y="216" width="355" height="22" fill="#1a1a1a" rx="2"/>
+  <text x="553" y="232" font-size="13" fill="#111111">297 612  (V_H=4 607)</text>
+  <text x="178" y="278" font-size="13" fill="#222222" text-anchor="end">main.rs</text>
+  <rect x="190" y="262" width="305" height="22" fill="#c4c4c4" rx="2"/>
+  <text x="503" y="278" font-size="13" fill="#111111">50 404  (V_H=2 399)</text>
+  <text x="178" y="324" font-size="13" fill="#222222" text-anchor="end">metrics.rs</text>
+  <rect x="190" y="308" width="410" height="22" fill="#c4c4c4" rx="2"/>
+  <text x="608" y="324" font-size="13" fill="#111111">2 111 136  (V_H=16 779)</text>
+  <text x="178" y="370" font-size="13" fill="#222222" text-anchor="end">openai.rs</text>
+  <rect x="190" y="354" width="342" height="22" fill="#c4c4c4" rx="2"/>
+  <text x="540" y="370" font-size="13" fill="#111111">184 360  (V_H=3 938)</text>
+  <text x="178" y="416" font-size="13" fill="#222222" text-anchor="end">qdrant.rs</text>
+  <rect x="190" y="400" width="348" height="22" fill="#c4c4c4" rx="2"/>
+  <text x="546" y="416" font-size="13" fill="#111111">230 203  (V_H=4 018)</text>
+  <text x="178" y="462" font-size="13" fill="#222222" text-anchor="end">snn.rs</text>
+  <rect x="190" y="446" width="339" height="22" fill="#1a1a1a" rx="2"/>
+  <text x="537" y="462" font-size="13" fill="#111111">169 556  (V_H=3 351)</text>
+  <line x1="190" y1="494" x2="630" y2="494" stroke="#dddddd" stroke-width="1"/>
+</svg>
+

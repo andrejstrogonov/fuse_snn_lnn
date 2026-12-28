@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="342" viewBox="0 0 780 342" font-family="Segoe UI, Arial, sans-serif">
+  <title>Память на одну запись в Qdrant (байт, float32)</title>
+  <rect width="780" height="342" fill="#ffffff"/>
+  <text x="18" y="30" font-size="15" font-weight="600" fill="#111111">Память на одну запись в Qdrant (байт, float32)</text>
+  <text x="18" y="50" font-size="11" fill="#666666">Сжатие d/n при n=1536: 48x; A4 выделен</text>
+  <line x1="190" y1="70" x2="190" y2="308" stroke="#999999" stroke-width="1"/>
+  <text x="178" y="94" font-size="13" fill="#222222" text-anchor="end">A0: сырой 1536-d</text>
+  <rect x="190" y="78" width="440" height="22" fill="#8a8a8a" rx="2"/>
+  <text x="638" y="94" font-size="13" fill="#111111">6 144 B (48x)</text>
+  <text x="178" y="140" font-size="13" fill="#222222" text-anchor="end">A1: PCA-32</text>
+  <rect x="190" y="124" width="9" height="22" fill="#d0d0d0" rx="2"/>
+  <text x="207" y="140" font-size="13" fill="#111111">128 B</text>
+  <text x="178" y="186" font-size="13" fill="#222222" text-anchor="end">A2: AE-32</text>
+  <rect x="190" y="170" width="9" height="22" fill="#d0d0d0" rx="2"/>
+  <text x="207" y="186" font-size="13" fill="#111111">128 B</text>
+  <text x="178" y="232" font-size="13" fill="#222222" text-anchor="end">A3: JL-32</text>
+  <rect x="190" y="216" width="9" height="22" fill="#d0d0d0" rx="2"/>
+  <text x="207" y="232" font-size="13" fill="#111111">128 B</text>
+  <text x="178" y="278" font-size="13" fill="#222222" text-anchor="end">A4: SNN+LNN</text>
+  <rect x="190" y="262" width="9" height="22" fill="#1a1a1a" rx="2"/>
+  <text x="207" y="278" font-size="13" fill="#111111">128 B</text>
+  <line x1="190" y1="310" x2="630" y2="310" stroke="#dddddd" stroke-width="1"/>
+</svg>
+
